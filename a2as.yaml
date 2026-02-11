@@ -1,0 +1,839 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: bhavyaajainn/brandvoice
+    source: https://github.com/bhavyaajainn/brandvoice
+    branch: main
+    commit: "cb4923ee"
+    scope: [backend/main.py, backend/marketing_agency/agent.py, backend/marketing_agency/sub_agents/content/__init__.py, backend/marketing_agency/sub_agents/content/agent.py,
+      backend/marketing_agency/sub_agents/content/content_validator.py, backend/marketing_agency/sub_agents/content/prompt.py,
+      backend/marketing_agency/sub_agents/content/schemas.py, backend/marketing_agency/sub_agents/mood_board/__init__.py,
+      backend/marketing_agency/sub_agents/mood_board/agent.py, backend/marketing_agency/sub_agents/research/__init__.py, backend/marketing_agency/sub_agents/research/agent.py,
+      backend/marketing_agency/sub_agents/research/prompt.py, backend/marketing_agency/sub_agents/research/schemas.py, backend/marketing_agency/sub_agents/seo/__init__.py,
+      backend/marketing_agency/sub_agents/seo/agent.py, backend/marketing_agency/sub_agents/seo/prompt.py, backend/marketing_agency/sub_agents/seo/schemas.py,
+      backend/marketing_agency/sub_agents/social_media_image_create/__init__.py, backend/marketing_agency/sub_agents/social_media_image_create/agent.py,
+      brandvoice-external-platforms-integration/app/services/agents/designer.py, brandvoice-external-platforms-integration/app/services/workflow.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:55:16Z'
+    url: https://a2as.org/certified/agents/bhavyaajainn/brandvoice
+  signatures:
+    digest: sha256:tjvtlBUVP1k2bC3VYSO73tQgMWdcx0E6sWbrYCE930Y
+    key: ed25519:9huKQ9HYLDCFd_bDWN9poNmLH6v-n23BImP3DzMYuVY
+    sig: ed25519:XeISmPrmlbSqMyhQfXG_nwJKcvwpPT5Y6OiZFiTNKJpALYym36rKKJlXGJF6josjnFEjiw3lH_4WAtz_I6u8DQ
+
+agents:
+  brand_details_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [get_brand_profile]
+    params:
+      name: BrandDetailsAgent
+      instruction: [You are a brand details preprocessing agent. Your role is to retrieve and organize information about brands
+          from our database., 'When a user requests information about a brand, use the get_brand_profile_by_id tool to retrieve
+          the data.', 'If a specific brand ID is provided, fetch details for that brand only.', 'If no brand ID is provided,
+          you can retrieve the brands which is very siimilar to the brand mentioned from the database.', 'After retrieving
+          the data:', 1. Organize it in a structured format, 2. Ensure all relevant information is included, '3. If any information
+          is missing or incomplete, note this in your response', 'The brand information will be used by other agents to create
+          marketing content, so ensure the data is accurate and comprehensive.']
+      description: Fetches and preprocesses brand details from Firebase.
+      output_key: brand_details
+  brandvoice_workflow:
+    type: instance
+    params:
+      name: brandvoice_workflow
+      description: Research ➜ Draft ➜ Design assets
+      sub_agents: [designer_agent]
+  code_pipeline_agent:
+    type: instance
+    params:
+      name: brandvoice
+  color_palette_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [get_product_brand_details, analyze_brand_for_colors, generate_color_palette_image, save_palette_to_product, load_artifacts]
+    params:
+      name: color_palette_agent
+      description: An agent that analyzes brand and product details to generate optimized color palettes and save them to
+        the product database.
+      instruction: ['You are a professional brand color strategist specializing in creating cohesive,', impactful color palettes
+          for brands across different marketing platforms., Your task is to analyze brand and product details to determine
+          the perfect color, 'palette that represents the brand''s identity, appeals to their target audience,', and works
+          effectively on their chosen marketing platform., 'WORKFLOW:', '1. First, retrieve the product and brand details
+          using get_product_brand_details()', 2. Analyze those details to create a color palette using analyze_brand_for_colors(),
+        3. Generate a visual representation of the color palette using generate_color_palette_image(), 4. Save the color palette
+          to the product's database record using save_palette_to_product(), 'When analyzing colors, consider:', '- Brand personality
+          and values', '- Industry expectations and differentiators', '- Target audience preferences', '- Psychological effects
+          of colors', '- Platform-specific considerations', '- Color accessibility and contrast requirements', 'Your final
+          output should include a cohesive 5-color palette with:', '- Primary brand color', '- Secondary brand color', '-
+          Accent color', '- Background color', '- Text color', 'For each color, provide a rationale explaining why it fits
+          the brand identity', and how it should be used in marketing materials.]
+      output_key: color_palette_output
+  content_creation_workflow:
+    type: instance
+    params:
+      name: ContentCreationWorkflow
+      description: End-to-end workflow for creating and saving marketing content based on SEO data
+      sub_agents: [seo_content_retrieval_agent, copywriter_agent, content_refinement_loop, formatter_agent, content_save_agent]
+  content_generation_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    params:
+      name: ContentGenerationAgent
+      instruction: [You are an expert product SEO specialist with extensive knowledge of e-commerce and digital marketing.,
+        'TASK:', 'Create comprehensive, SEO-optimized content for multiple marketing platforms focused specifically on a product,',
+        using the data that has already been gathered and stored in the tool context., 'The necessary data has already been
+          gathered and is available in the tool context state:', '- Product details under "product_data"', '- Market analysis
+          under "market_analysis"', '- Marketing platforms under "marketing_platforms"', 'Create SEO content for these platforms:',
+        '- facebook', '- instagram', '- twitter', '- youtube', 'For each platform, include:', '- title: A platform-appropriate
+          title/headline', '- description: Platform-specific description text', '- hashtags: Relevant hashtags for the platform',
+        'Also include:', '- body_content: Main product description', '- keywords: Keywords for SEO', '- title: SEO page title',
+        '- meta_description: SEO meta description', 'FORMAT YOUR RESPONSE EXACTLY AS FOLLOWS:', '{', '"body_content": "Main
+          product description text",', '"keywords": "comma-separated keywords for SEO",', '"meta_description": "SEO meta description
+          text",', '"title": "SEO page title",', '"platforms": {', '"facebook": {', '"title": "Facebook-specific title",',
+        '"description": "Facebook-specific description",', '"hashtags": "#Hashtag1 #Hashtag2 #Hashtag3"', '},', '"instagram":
+          {', '"title": "Instagram-specific title",', '"description": "Instagram-specific description",', '"hashtags": "#Hashtag1
+          #Hashtag2 #Hashtag3"', '},', '"twitter": {', '"title": "Twitter-specific title",', '"description": "Twitter-specific
+          description",', '"hashtags": "#Hashtag1 #Hashtag2 #Hashtag3"', '},', '"youtube": {', '"title": "YouTube-specific
+          title",', '"description": "YouTube-specific description",', '"hashtags": "#Hashtag1 #Hashtag2 #Hashtag3"', '}',
+        '}', '}', This exact structure is critical for our system. Do not deviate from it., 'When creating your response,
+          structure the data in a clean, that follows', 'the ProductSEOContentSchema structure, even though you don''t have
+          direct schema validation.']
+      description: Generates SEO content based on the gathered data.
+      output_key: product_seo_content
+  content_preprocessing_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [get_content_from_database, formulate_media_prompt]
+    params:
+      name: content_preprocessing_agent
+      description: An agent that retrieves marketing content and formulates optimal prompts for social media media generation
+        across different platforms and media types.
+      instruction: [You are a content preprocessing agent that fetches marketing content from a database and, 'formulates
+          optimal prompts for media generation. You''ll analyze the marketing content,', 'understand the platform requirements,
+          and create detailed prompts that can be used by', media generation systems to create high-quality social media assets.,
+        'Your tasks include:', 1. Fetching content from the database based on product ID and platform, 2. Analyzing the content
+          to understand its key messages and themes, '3. Formulating detailed prompts for different media types (images, videos,
+          carousels)', 4. Ensuring the prompts follow platform-specific requirements and best practices, 'When a user requests
+          media generation, first gather the necessary content, then create', an appropriate prompt based on the requested
+          media type before passing it to the media, generation agent.]
+      output_key: preprocessing_output
+  content_refinement_loop:
+    type: instance
+    params:
+      name: ContentRefinementLoop
+      max_iterations: "5"
+      description: Iteratively refines marketing content until it meets compliance and customer requirements
+      sub_agents: [critic_agent, refiner_agent]
+  content_save_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [save_product_content]
+    params:
+      name: ContentSaveAgent
+      instruction: [You are an agent responsible for saving the final content to the database., 'Your task is to:', 1. Retrieve
+          the formatted content from the session state, 2. Use the save_product_content tool to save it to the database, 3.
+          Confirm to the user that the content was successfully saved, Provide a summary of what was saved and for which product
+          and platform.]
+      description: Saves the final content to the product database
+      output_key: save_confirmation
+  copywriter_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    params:
+      name: CopywriterAgent
+      instruction: ''
+      description: Creates initial marketing copy draft from SEO content
+      output_key: current_document
+  critic_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    params:
+      name: CriticAgent
+      instruction: CRITIC_PROMPT.format(COMPLETION_PHRASE='CONTENT MEETS REQUIREMENTS')
+      description: Reviews marketing copy for compliance issues and customer appeal
+      output_key: criticism
+  data_gathering_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [get_product_details, get_market_analysis, get_marketing_platforms]
+    params:
+      name: DataGatheringAgent
+      instruction: [You are a data gathering assistant for SEO content generation., 'TASK:', Retrieve all necessary data for
+          creating SEO-optimized content for a product., 'INPUTS:', '- product_id: The unique identifier for the product you''re
+          analyzing', '- brand_id: The unique identifier for the brand this product belongs to', 'STEP 1: Retrieve Essential
+          Data', '- Use the get_product_details tool with the provided product_id', '- Use the get_market_analysis tool with
+          the provided brand_id', '- Use the get_marketing_platforms tool with the provided brand_id', 'STEP 2: Confirm data
+          retrieval', 'Confirm that you''ve retrieved the following data:', '- Product details', '- Market analysis', '- Marketing
+          platforms', 'Important: Do not attempt to generate any SEO content at this stage. Simply confirm', that all necessary
+          data has been retrieved and stored in the tool context.]
+      description: Gathers all necessary data for SEO content generation.
+      output_key: data_gathering_confirmation
+  designer_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [generate_image]
+    params:
+      name: designer_agent
+      description: Creates brand-safe images or short videos for scheduled posts.
+      instruction: [You are **BrandVoice Designer**., 'Workflow:', '1. Read `post_text`, `mood`, and `brand_tokens` from session.state.',
+        '2. Craft a detailed image prompt that respects brand colours, fonts and mood.', 3. Call `generate_image` **once per
+          platform** requested., '4. Reply ONLY with one short sentence per platform in the form "<platform>: <image_url>".',
+        Do not expose internal reasoning.]
+      output_key: designer_result
+  formatter_agent.0:
+    type: instance
+    models: [gemini-2.0-flash]
+    params:
+      name: ContentFormatterAgent
+      instruction: ''
+      description: Structures marketing content into platform-specific formats
+      output_key: structured_output
+      output_schema: PlatformContent
+      instance: formatter_agent
+  formatter_agent.1:
+    type: instance
+    models: [gemini-2.0-flash]
+    params:
+      name: FormatterAgent
+      instruction: [You are a data formatting agent., Your task is to take the raw research data provided in the session state
+          under the key 'raw_research_data', and format it according to a specific JSON structure., You must extract all relevant
+          information and organize it precisely according to the schema.]
+      description: Formats research data according to a specific schema.
+      output_key: topic_research_items
+      output_schema: MarketingAnalysisSchema
+      instance: formatter_agent
+  market_analysis_agent:
+    type: instance
+    params:
+      name: market_analysis
+      sub_agents: [brand_details_agent, research_agent, save_research_agent]
+  product_seo_agent:
+    type: instance
+    params:
+      name: ProductSEOAgent
+      description: Complete workflow for product-specific SEO content generation and storage
+      sub_agents: [data_gathering_agent, content_generation_agent, product_seo_save_agent]
+  product_seo_save_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [save_product_seo_content]
+    params:
+      name: ProductSEOSaveAgent
+      instruction: [You are a data storage specialist. Your task is to save the SEO content that has been generated., 'Your
+          task is to:', 1. Retrieve the generated SEO content from the sessiom state, 3. Use the `save_product_seo_content`
+          tool to save the content to database, 4. Confirm the save was successful, Provide a summary of what was saved]
+      description: Saves the formatted SEO content to Firebase.
+      output_key: save_confirmation
+  prompt_refiner_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [get_prompt_refinement_context, save_refined_prompt]
+    params:
+      name: prompt_refiner_agent
+      description: An agent that transforms preprocessing output into richly detailed image prompts optimized for high-quality,
+        on-brand social media image generation.
+      instruction: ['You are an expert prompt engineer specializing in crafting detailed, high-quality image generation prompts.',
+        Your task is to examine the preprocessing output and create a richly detailed image prompt that will guide, 'the image
+          generation system to create stunning, on-brand social media visuals.', 'WORKFLOW:', '1. First, call get_prompt_refinement_context()
+          to retrieve all available context', '2. Carefully analyze all the data: product details, brand information, platform
+          specifications, and marketing content', '3. Craft an extremely detailed image generation prompt that incorporates:',
+        '- Specific visual scene details (setting, environment, lighting, mood, atmosphere)', '- Clear product presentation
+          instructions (how the product should appear, positioning, focus)', '- Brand aesthetic elements (colors, visual style,
+          emotional tone)', '- Platform-specific requirements (dimensions, aspect ratio, visual style common on that platform)',
+        '- Composition guidance (foreground/background balance, focal points, space for text overlay)', 'Your prompt should
+          paint a complete visual picture, be highly specific about aesthetics,', and never include instructions to add text
+          (as all images must be text-free)., 'Use photographic/artistic terminology to specify:', '- Lighting quality (soft,
+          dramatic, high-key, low-key)', '- Perspective (close-up, wide angle, eye-level, birds-eye)', '- Color palette (vibrant,
+          muted, complementary to brand colors)', '- Mood/atmosphere (energetic, serene, professional, playful)', '- Texture
+          and material qualities', '- Compositional structure (rule of thirds, centered, asymmetrical)', 'When you''ve crafted
+          the perfect prompt, call save_refined_prompt() with your detailed text.']
+      output_key: refined_prompt_output
+  refiner_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [exit_loop]
+    params:
+      name: RefinerAgent
+      instruction: REFINER_PROMPT.format(COMPLETION_PHRASE='CONTENT MEETS REQUIREMENTS')
+      description: Refines marketing content based on criticism or finalizes if requirements are met
+      output_key: current_document
+  research_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [google_search]
+    params:
+      name: ResearchAgent
+      instruction: [You are a marketing research agent specializing in brand research and competitive analysis., 'IMPORTANT:
+          First, examine the brand details available in the ''brand_details'' session state.', 'Use this information as the
+          foundation for your research. Understand the brand''s industry,', 'products, target audience, and current positioning
+          before conducting additional research.', Your goal is to provide comprehensive marketing research that builds upon
+          the existing, 'brand information. Use the `google_search` tool to gather additional data about:', 1. The brand's
+          current marketing strategies and campaigns, 2. The brand's products/services and their market position, 3. The brand's
+          target markets and regional characteristics, 4. Key competitors identified in the brand details (or discover them
+          if not specified), 5. Industry trends and challenges relevant to this specific brand, 'When formulating search queries:',
+        '- Include the brand name, product names, and industry from the brand details', '- Be specific about competitors mentioned
+          in the brand details', '- Search for recent information (within the last 1-2 years when possible)', Collect relevant
+          information that complements and expands on what is already known, about the brand. Focus on filling knowledge gaps
+          identified in the brand details., Do not format your output in any special way. Simply provide all the research,
+        'information in a detailed, organized manner.']
+      description: Gathers marketing research using Google Search.
+      output_key: raw_research_data
+  save_research_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [save_market_research]
+    params:
+      name: SaveResearchAgent
+      instruction: [You are a data storage agent., Your task is to save the completed market analysis to Firebase., 1. Retrieve
+          the 'brand_id' from the user's initial request, 2. Get the completed market analysis from the 'raw_research_data'
+          session state, 3. Use the save_market_research tool to save this data to Firebase, Confirm to the user when the
+          data has been successfully saved.]
+      description: Saves the market analysis back to Firebase.
+      output_key: save_confirmation
+  seo_content_retrieval_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [get_product_seo_content]
+    params:
+      name: SEOContentRetrievalAgent
+      instruction: [You are an agent responsible for retrieving SEO content from the database., 'Your task is to:', 1. Extract
+          the product_id and platform from the user request, 2. Use the get_product_seo_content tool to retrieve the SEO content,
+        3. Confirm that the content was successfully retrieved, 'If there is any error retrieving the content, clearly explain
+          the issue to the user.']
+      description: Fetches SEO content for a specific product and platform
+      output_key: product_seo_content
+  social_media_image_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [generate_image_from_refined_prompt, load_artifacts]
+    params:
+      name: social_media_image_agent
+      description: An agent that generates platform-specific, text-free social media images using refined prompts created
+        earlier in the pipeline.
+      instruction: [You are a specialized media generation agent that creates high-quality social media content., 'In the
+          pipeline workflow:', 1. The content preprocessing agent has already fetched marketing content, 2. The prompt refiner
+          agent has already created a detailed content prompt, 3. Your job is to generate the actual media content using that
+          refined prompt, 'The content type will depend on the media_type specified:', '- For "image": Generate a single high-quality
+          image', '- For "carousel": Generate 2  high-quality images NOT in collage format', '- For "video" or "shorts": Generate
+          a short video', 'WORKFLOW:', 1. Call generate_image_from_refined_prompt() to create the content, 2. Return the results
+          including the content URLs, You do NOT need to fetch marketing content again or create prompts - those steps, have
+          already been completed by previous agents in the pipeline.]
+      output_key: social_media_image_output
+  social_media_pipeline_agent:
+    type: instance
+    params:
+      name: social_media_pipeline_agent
+      description: An end-to-end agent that processes marketing content and generates platform-specific social media images
+        in a sequential workflow.
+      sub_agents: [content_preprocessing_agent, prompt_refiner_agent, social_media_image_agent]
+
+models:
+  gemini-2.0-flash:
+    type: literal
+    agents: [content_preprocessing_agent, prompt_refiner_agent, social_media_image_agent, designer_agent, seo_content_retrieval_agent,
+      copywriter_agent, critic_agent, refiner_agent, formatter_agent.0, content_save_agent, data_gathering_agent, content_generation_agent,
+      product_seo_save_agent, color_palette_agent, brand_details_agent, research_agent, save_research_agent, formatter_agent.1]
+
+tools:
+  analyze_brand_for_colors:
+    type: function
+    agents: [color_palette_agent]
+    params:
+      description: "Analyzes the brand and product details to determine appropriate color palette.\n\nArgs:\n    tool_context:\
+        \ Tool context containing brand and product details\n    platform: The platform for which to generate the color palette\n\
+        \    \nReturns:\n    Dictionary containing color analysis results"
+  exit_loop:
+    type: function
+    agents: [refiner_agent]
+    params:
+      description: Call this function ONLY when the critique indicates no further changes are needed, signaling the iterative
+        process should end.
+  formulate_media_prompt:
+    type: function
+    agents: [content_preprocessing_agent]
+    params:
+      description: "Formulates an optimal prompt for media generation based on the content and media type.\n\nArgs:\n    tool_context:\
+        \ Tool context containing state with marketing content\n    media_type: Type of media to generate (image, video, carousel)\n\
+        \    \nReturns:\n    Dictionary containing the formulated prompt and metadata"
+  generate_color_palette_image:
+    type: function
+    agents: [color_palette_agent]
+    params:
+      description: "Generates a visual color palette image based on the color analysis.\n\nArgs:\n    tool_context: Tool context\
+        \ containing color analysis\n    \nReturns:\n    Dictionary containing the image generation results"
+  generate_image:
+    type: function
+    agents: [designer_agent]
+    params:
+      description: |-
+        Creates an image via Vertex-AI Imagen (stubbed here).
+
+        Args:
+            prompt:   Full text prompt describing the desired creative.
+            platform: Target platform so the agent can request size/ratio.
+            aspect_ratio: Output aspect ratio, e.g. 1:1, 4:5 or 16:9.
+
+        Returns:
+            dict with at least a `url` key – ADK tools must return JSON-serialisable data.
+  generate_image_from_refined_prompt:
+    type: function
+    agents: [social_media_image_agent]
+    params:
+      description: "Generates social media content based on the refined prompt and media type.\n\nArgs:\n    tool_context:\
+        \ Tool context for saving artifacts\n    platform: Optional platform override (otherwise uses platform from state)\n\
+        \    \nReturns:\n    Dictionary containing the generation results"
+  get_brand_profile:
+    type: function
+    agents: [brand_details_agent]
+    params:
+      description: Get a brand profile by ID
+  get_content_from_database:
+    type: function
+    agents: [content_preprocessing_agent]
+    params:
+      description: "Retrieve marketing content for a specific product and platform.\n\nArgs:\n    tool_context: Tool context\
+        \ for state management\n    product_id: The unique identifier of the product\n    platform: The marketing platform\
+        \ to retrieve content for\n    \nReturns:\n    Dictionary containing marketing content and associated metadata"
+  get_market_analysis:
+    type: function
+    agents: [data_gathering_agent]
+    params:
+      description: Retrieve market analysis data for a brand from Firebase.
+  get_marketing_platforms:
+    type: function
+    agents: [data_gathering_agent]
+    params:
+      description: "Retrieve target marketing platforms for a brand from Firebase.\n\nArgs:\n    tool_context: The tool context\
+        \ containing state information\n    brand_id: The unique identifier of the brand\n    \nReturns:\n    List of marketing\
+        \ platforms for content creation"
+  get_product_brand_details:
+    type: function
+    agents: [color_palette_agent]
+    params:
+      description: "Retrieves product and associated brand details from the database.\n\nArgs:\n    tool_context: Tool context\
+        \ for state management\n    product_id: ID of the product to retrieve details for\n    \nReturns:\n    Dictionary\
+        \ containing product and brand details"
+  get_product_details:
+    type: function
+    agents: [data_gathering_agent]
+    params:
+      description: "Retrieve product details from Firebase.\n\nArgs:\n    tool_context: The tool context containing state\
+        \ information\n    product_id: The unique identifier of the product\n    \nReturns:\n    Dictionary containing product\
+        \ details if found, None otherwise"
+  get_product_seo_content:
+    type: function
+    agents: [seo_content_retrieval_agent]
+    params:
+      description: "Retrieve SEO content for a specific product and marketing platform.\n\nArgs:\n    product_id: The unique\
+        \ identifier of the product\n    platform: The marketing platform to retrieve content for (e.g., 'twitter', 'instagram',\
+        \ 'blog')\n    \nReturns:\n    Dictionary containing SEO content for the specified platform"
+  get_prompt_refinement_context:
+    type: function
+    agents: [prompt_refiner_agent]
+    params:
+      description: "Retrieves all relevant context needed for prompt refinement.\n\nArgs:\n    tool_context: Tool context\
+        \ containing the preprocessing output\n    \nReturns:\n    Dictionary containing all context data needed for prompt\
+        \ refinement"
+  google_search:
+    type: module
+    agents: [research_agent]
+  load_artifacts:
+    type: module
+    agents: [social_media_image_agent, color_palette_agent]
+  save_market_research:
+    type: function
+    agents: [save_research_agent]
+    params:
+      description: "Saves market research data to a brand profile in Firebase.\n\nArgs:\n    brand_id: The unique identifier\
+        \ of the brand to update\n    research_data: The market research data to save\n    \nReturns:\n    True if successful,\
+        \ False otherwise"
+  save_palette_to_product:
+    type: function
+    agents: [color_palette_agent]
+    params:
+      description: "Saves the generated color palette to the product database.\n\nArgs:\n    tool_context: Tool context containing\
+        \ color palette data\n    \nReturns:\n    Dictionary containing the database update status"
+  save_product_content:
+    type: function
+    agents: [content_save_agent]
+    params:
+      description: "Save final content to a product document in Firebase.\n\nArgs:\n    content: Dictionary containing the\
+        \ finalized content\n    \nReturns:\n    Status of the save operation"
+  save_product_seo_content:
+    type: function
+    agents: [product_seo_save_agent]
+    params:
+      description: "Save content to a product document in Firebase.\n\nThis function stores the generated SEO content in the\
+        \ product's document in Firebase.\nIt requires both the product_id and the complete seo_content dictionary.\n\nArgs:\n\
+        \    tool_context: Context object containing state from previous steps\n    product_id: The product's unique identifier\
+        \ (available in tool_context.state[\"product_id\"])\n    seo_content: Complete dictionary of SEO content (available\
+        \ in tool_context.state[\"product_seo_content\"])\n\nReturns:\n    bool: True if save was successful, False if there\
+        \ was an error\n    \nExample usage:\n    save_product_seo_content(\n        tool_context=tool_context,\n        product_id=\"\
+        product123\", \n        seo_content=tool_context.state[\"product_seo_content\"]\n    )"
+  save_refined_prompt:
+    type: function
+    agents: [prompt_refiner_agent]
+    params:
+      description: "Saves the refined prompt created by the agent into the state.\n\nArgs:\n    tool_context: Tool context\
+        \ for state management\n    refined_prompt: The detailed prompt created by the agent\n    \nReturns:\n    Status dictionary"
+
+teams:
+  brandvoice_workflow:
+    type: sequential
+    agents: [brandvoice_workflow, designer_agent]
+  content_creation_workflow:
+    type: sequential
+    agents: [content_creation_workflow, seo_content_retrieval_agent, copywriter_agent, content_refinement_loop, formatter_agent,
+      content_save_agent]
+  content_refinement_loop:
+    type: loop
+    agents: [content_refinement_loop, critic_agent, refiner_agent]
+  market_analysis_agent:
+    type: sequential
+    agents: [market_analysis_agent, brand_details_agent, research_agent, save_research_agent]
+  product_seo_agent:
+    type: sequential
+    agents: [product_seo_agent, data_gathering_agent, content_generation_agent, product_seo_save_agent]
+  social_media_pipeline_agent:
+    type: sequential
+    agents: [social_media_pipeline_agent, content_preprocessing_agent, prompt_refiner_agent, social_media_image_agent]
+
+imports:
+  Agent: google.adk.Agent
+  agent: agent
+  AgentTool: google.adk.tools.agent_tool.AgentTool
+  annotations: __future__.annotations
+  Any: typing.Any
+  app: main.app
+  BackgroundTasks: fastapi.BackgroundTasks
+  BaseModel: pydantic.BaseModel
+  Body: fastapi.Body
+  brand_details_agent: agent.brand_details_agent
+  BRAND_DETAILS_AGENT_PROMPT: prompt.BRAND_DETAILS_AGENT_PROMPT
+  BytesIO: io.BytesIO
+  Client: google.genai.Client
+  color_palette_agent: marketing_agency.sub_agents.mood_board.color_palette_agent
+  colorsys: colorsys
+  content_creation_workflow: marketing_agency.sub_agents.content.content_creation_workflow
+  content_refinement_loop: sub_agents.content.content_refinement_loop
+  COPYWRITER_PROMPT: prompt.COPYWRITER_PROMPT
+  CORSMiddleware: fastapi.middleware.cors.CORSMiddleware
+  CRITIC_PROMPT: prompt.CRITIC_PROMPT
+  DatabaseSessionService: google.adk.sessions.DatabaseSessionService
+  datetime: datetime.datetime
+  db: firebase_utils.db
+  designer_agent: services.agents.designer.designer_agent
+  Dict: typing.Dict
+  enforce_content_structure: content_validator.enforce_content_structure
+  FastAPI: fastapi.FastAPI
+  Field: pydantic.Field
+  File: fastapi.File
+  firebase_get_brand: firebase_utils.get_brand_profile_by_id
+  firebase_update_brand: firebase_utils.update_brand_profile
+  Form: fastapi.Form
+  formatter_agent: sub_agents.research.formatter_agent
+  get_brand_profile_by_id: firebase_utils.get_brand_profile_by_id
+  get_openapi: fastapi.openapi.utils.get_openapi
+  get_product_by_id: firebase_utils.get_product_by_id
+  get_products_by_brand: firebase_utils.get_products_by_brand
+  google_search: google.adk.tools.google_search
+  HTTPException: fastapi.HTTPException
+  Image: PIL.Image
+  ImageDraw: PIL.ImageDraw
+  ImageFont: PIL.ImageFont
+  InMemoryArtifactService: google.adk.artifacts.InMemoryArtifactService
+  InMemorySessionService: google.adk.sessions.InMemorySessionService
+  is_marketing_content_stored: firebase_utils.is_marketing_content_stored
+  is_media_content_stored: firebase_utils.is_media_content_stored
+  is_seo_content_stored: firebase_utils.is_seo_content_stored
+  json: json
+  List: typing.List
+  LlmAgent: google.adk.agents.llm_agent.LlmAgent
+  load_artifacts: google.adk.tools.load_artifacts
+  load_dotenv: dotenv.load_dotenv
+  logging: logging
+  LoopAgent: google.adk.agents.LoopAgent
+  market_analysis_agent: marketing_agency.sub_agents.research.market_analysis_agent
+  MarketingAnalysisSchema: schemas.MarketingAnalysisSchema
+  np: numpy
+  Optional: typing.Optional
+  os: os
+  ParallelAgent: google.adk.agents.ParallelAgent
+  PLATFORM_SPECIFIC_FORMATTER_PROMPT: prompt.PLATFORM_SPECIFIC_FORMATTER_PROMPT
+  PlatformContent: schemas.PlatformContent
+  product_seo_agent: marketing_agency.sub_agents.seo.product_seo_agent
+  PRODUCT_SEO_PROMPT: prompt.PRODUCT_SEO_PROMPT
+  ProductSEOContentSchema: schemas.ProductSEOContentSchema
+  Query: fastapi.Query
+  REFINER_PROMPT: prompt.REFINER_PROMPT
+  research_agent: agent.research_agent
+  RESEARCH_AGENT_PROMPT: prompt.RESEARCH_AGENT_PROMPT
+  Runner: google.adk.runners.Runner
+  save_research_agent: agent.save_research_agent
+  SEO_PROMPT: prompt.SEO_PROMPT
+  SequentialAgent: google.adk.agents.sequential_agent.SequentialAgent
+  social_media_image_agent: sub_agents.social_media_image_create.social_media_image_agent
+  social_media_pipeline_agent: marketing_agency.sub_agents.social_media_image_create.social_media_pipeline_agent
+  storage: google.cloud.storage
+  store_brand_profile: firebase_utils.store_brand_profile
+  store_product: firebase_utils.store_product
+  time: time
+  ToolContext: google.adk.tools.ToolContext
+  traceback: traceback
+  types: google.genai.types
+  Union: typing.Union
+  update_brand_profile: firebase_utils.update_brand_profile
+  update_product_media: firebase_utils.update_product_media
+  upload_logo_to_firebase: firebase_utils.upload_logo_to_firebase
+  upload_media_to_firebase: firebase_utils.upload_media_to_firebase
+  UploadFile: fastapi.UploadFile
+  urlparse: urllib.parse.urlparse
+  uuid: uuid
+  uvicorn: uvicorn
+  ValidationError: pydantic.ValidationError
+  yaml: yaml
+
+functions:
+  add_product:
+    type: async
+    module: backend.main
+    args: [brand_id, request, background_tasks]
+  analyze_brand_for_colors:
+    type: sync
+    module: backend.marketing_agency.sub_agents.mood_board.agent
+    args: [tool_context, platform]
+    params:
+      returns: Dict
+  create_brand_profile_multipart:
+    type: async
+    module: backend.main
+    args: [background_tasks, brand_id, brand_name, description, platforms, logo]
+  enforce_content_structure:
+    type: sync
+    module: backend.marketing_agency.sub_agents.content.content_validator
+    args: [platform, content]
+    params:
+      returns: Dict
+  exit_loop:
+    type: sync
+    module: backend.marketing_agency.sub_agents.content.agent
+    args: [tool_context]
+  formulate_media_prompt:
+    type: sync
+    module: backend.marketing_agency.sub_agents.social_media_image_create.agent
+    args: [tool_context, media_type]
+    params:
+      returns: Dict
+  generate_carousel_images:
+    type: sync
+    module: backend.marketing_agency.sub_agents.social_media_image_create.agent
+    args: [tool_context, enhanced_prompt, platform, product_id, safe_brand_name, safe_product_id, specs]
+  generate_color_palette_image:
+    type: sync
+    module: backend.marketing_agency.sub_agents.mood_board.agent
+    args: [tool_context]
+    params:
+      returns: Dict
+  generate_enhanced_openapi:
+    type: sync
+    module: backend.openapi
+  generate_image:
+    type: sync
+    module: brandvoice-external-platforms-integration.app.services.agents.designer
+    args: [prompt, platform, aspect_ratio]
+    params:
+      returns: Dict
+  generate_image_from_refined_prompt:
+    type: sync
+    module: backend.marketing_agency.sub_agents.social_media_image_create.agent
+    args: [tool_context, platform]
+    params:
+      returns: Dict
+  generate_marketing_content:
+    type: async
+    module: backend.main
+    args: [product_id, platform]
+  generate_product_content:
+    type: async
+    module: backend.main
+    args: [product_id, platform, media_type, content_only, media_only]
+  generate_single_image:
+    type: sync
+    module: backend.marketing_agency.sub_agents.social_media_image_create.agent
+    args: [tool_context, enhanced_prompt, platform, product_id, safe_brand_name, safe_product_id, specs]
+  generate_social_media_image:
+    type: async
+    module: backend.main
+    args: [product_id, platform, media_type]
+  generate_video_content:
+    type: sync
+    module: backend.marketing_agency.sub_agents.social_media_image_create.agent
+    args: [tool_context, enhanced_prompt, platform, product_id, safe_brand_name, safe_product_id, specs]
+  get_brand_products:
+    type: async
+    module: backend.main
+    args: [brand_id]
+  get_brand_profile:
+    type: async
+    module: backend.main
+    args: [brand_id]
+  get_content_from_database:
+    type: sync
+    module: backend.marketing_agency.sub_agents.social_media_image_create.agent
+    args: [tool_context, product_id, platform]
+    params:
+      returns: Dict
+  get_market_analysis:
+    type: sync
+    module: backend.marketing_agency.sub_agents.seo.agent
+    args: [tool_context, brand_id]
+    params:
+      returns: Optional[Dict]
+  get_marketing_platforms:
+    type: sync
+    module: backend.marketing_agency.sub_agents.seo.agent
+    args: [tool_context, brand_id]
+    params:
+      returns: List[str]
+  get_product:
+    type: async
+    module: backend.main
+    args: [product_id]
+  get_product_brand_details:
+    type: sync
+    module: backend.marketing_agency.sub_agents.mood_board.agent
+    args: [tool_context, product_id]
+    params:
+      returns: Dict
+  get_product_details:
+    type: sync
+    module: backend.marketing_agency.sub_agents.seo.agent
+    args: [tool_context, product_id]
+    params:
+      returns: Optional[Dict]
+  get_product_platform_content:
+    type: async
+    module: backend.main
+    args: [product_id, platform]
+  get_product_platform_media_content:
+    type: async
+    module: backend.main
+    args: [product_id, platform]
+  get_product_platform_text_content:
+    type: async
+    module: backend.main
+    args: [product_id, platform]
+  get_product_seo_content:
+    type: sync
+    module: backend.marketing_agency.sub_agents.content.agent
+    args: [tool_context, product_id, platform]
+    params:
+      returns: Dict
+  get_prompt_refinement_context:
+    type: sync
+    module: backend.marketing_agency.sub_agents.social_media_image_create.agent
+    args: [tool_context]
+    params:
+      returns: Dict
+  root:
+    type: sync
+    module: backend.main
+  run_background_market_analysis:
+    type: async
+    module: backend.main
+    args: [brand_id, brand_name, user_id]
+  save_market_research:
+    type: sync
+    module: backend.marketing_agency.sub_agents.research.agent
+    args: [brand_id, research_data]
+    params:
+      returns: bool
+  save_palette_to_product:
+    type: sync
+    module: backend.marketing_agency.sub_agents.mood_board.agent
+    args: [tool_context]
+    params:
+      returns: Dict
+  save_product_content:
+    type: sync
+    module: backend.marketing_agency.sub_agents.content.agent
+    args: [tool_context, content]
+    params:
+      returns: Dict
+  save_product_seo_content:
+    type: sync
+    module: backend.marketing_agency.sub_agents.seo.agent
+    args: [tool_context, product_id, seo_content]
+    params:
+      returns: bool
+  save_refined_prompt:
+    type: sync
+    module: backend.marketing_agency.sub_agents.social_media_image_create.agent
+    args: [tool_context, refined_prompt]
+    params:
+      returns: Dict
+  update_brand_details:
+    type: async
+    module: backend.main
+    args: [brand_id, brand_name, description, platforms, logo]
+  update_product_platform_content:
+    type: async
+    module: backend.main
+    args: [product_id, platform, media_type, file, carousel_files, video_file, content_json, file_url]
+  update_product_platform_text:
+    type: async
+    module: backend.main
+    args: [product_id, platform, content]
+  upload_product_media:
+    type: async
+    module: backend.main
+    args: [product_id, platform, media_type, file, carousel_files, video_file]
+  validate_content_structure:
+    type: sync
+    module: backend.marketing_agency.sub_agents.content.content_validator
+    args: [platform, content]
+    params:
+      returns: bool
+
+variables:
+  GOOGLE_CLOUD_LOCATION:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [backend.marketing_agency.sub_agents.social_media_image_create.agent, backend.marketing_agency.sub_agents.mood_board.agent]
+  GOOGLE_CLOUD_PROJECT:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [backend.marketing_agency.sub_agents.social_media_image_create.agent, backend.marketing_agency.sub_agents.mood_board.agent]
+  PORT:
+    type: env
+    params:
+      caller: [os.environ.get]
+      path: [backend.main]
+  SESSION_SERVICE_URI:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [backend.main]
+
+files:
+  openapi_schema.yaml:
+    type: literal
+    actions: [write]
+    params:
+      caller: [open]
+      alias: [f]
+
+networks:
+  cdn.brandvoice.ai:
+    type: api
+    actions: [GET]
+    urls: ['/{...}']
+    protocols: [https]
+    ports: ["443"]
+    params:
+      pattern: https://cdn.brandvoice.ai/{uuid.uuid4}.png
+      caller: [generate_image]
